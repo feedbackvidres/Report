@@ -89,10 +89,11 @@
   .btn.reset.armed{color:var(--danger);border-color:var(--danger)}
   .btn[disabled]{opacity:.6;cursor:progress}
 
-  .next{border:2px solid var(--wa);border-radius:10px;padding:14px;background:var(--surface)}
+  .next{border:2px solid var(--wa);border-radius:10px;padding:14px;background:var(--surface);margin-top:12px}
   .next p{margin:0 0 12px;font-size:15px}
 
   .form-badge{display:inline-block;background:var(--head);color:#fff;padding:4px 12px;border-radius:99px;font-weight:700;font-size:14px;letter-spacing:.04em;margin-bottom:10px}
+  .thread-no-badge{background:var(--head);color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;letter-spacing:.03em}
   .tree-node{border-left:2px solid var(--accent);padding-left:12px;margin-top:12px}
   .tree-card{background:var(--field);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
   .tree-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--muted);margin-bottom:4px}
@@ -102,7 +103,6 @@
   .reply-btn{background:transparent;border:1px solid var(--line);color:var(--accent);border-radius:6px;padding:3px 10px;font-size:12px;font-weight:700;cursor:pointer}
   .replying-banner{display:flex;justify-content:space-between;align-items:center;background:rgba(11,127,122,.12);border:1px solid var(--accent);padding:6px 10px;border-radius:6px;font-size:13px;margin-bottom:10px}
 
-  /* Thread Photo Attachments */
   .c-photo-bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
   .c-thumb{position:relative;width:74px;height:74px;border-radius:8px;overflow:hidden;border:1px solid var(--line);cursor:pointer}
   .c-thumb img{width:100%;height:100%;object-fit:cover;display:block}
@@ -211,7 +211,6 @@
       <textarea id="cText" style="height:88px" placeholder="Write your observation, test result, or reply..."></textarea>
     </div>
 
-    <!-- Unlimited Photos Attachment for Reply -->
     <div class="field">
       <label>Attach Photos to Reply (Optional - Multiple Allowed)</label>
       <div>
@@ -221,12 +220,21 @@
       <div id="cPhotoPreview" class="c-photo-bar"></div>
     </div>
 
-    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
-      <button type="button" class="vbtn" id="btnPostComment" style="background:var(--navy-btn)">Post Reply &amp; Update Drive</button>
-      <a id="waThreadShare" class="vbtn" href="#" target="_blank" rel="noopener noreferrer" style="background:var(--wa)">Share Thread on WhatsApp</a>
+    <!-- Step 1: Pehle Save to Drive button -->
+    <div style="margin-top:14px">
+      <button type="button" class="btn save" id="btnPostComment">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>
+        <span id="cSaveLbl">Save Reply to Drive</span>
+      </button>
     </div>
 
-    <div id="treeContainer" style="margin-top:16px"></div>
+    <!-- Step 2: Save hone ke baad hi WhatsApp share button khulega -->
+    <div class="next" id="cNext" hidden>
+      <p><b>Saved! Thread No: <span id="savedThreadNo"></span></b> — Saved to Google Sheet &amp; Google Drive.</p>
+      <button type="button" id="btnShareThreadImg" class="actbtn">Share Reply on WhatsApp</button>
+    </div>
+
+    <div id="treeContainer" style="margin-top:18px"></div>
   </section>
 </main>
 
@@ -530,12 +538,22 @@
     lastBlob=null;$('next').hidden=true;window.scrollTo(0,0);toast('New report ready.');
   });
 
-  /* ---------- THREAD / UNLIMITED BRANCH TREE WITH PHOTOS ---------- */
+  /* ---------- THREAD / UNLIMITED BRANCH TREE WITH THREAD NO. & SAVE-FIRST FLOW ---------- */
   var viewToken=null, loadedReport=null, allComments=[], activeParentId='ROOT', pendingCommentPhotos=[];
+  var lastSavedReplyData=null;
   try{viewToken=new URLSearchParams(location.search).get('r')}catch(e){viewToken=null}
+
+  function hideThreadShare(){
+    if(!$('cNext').hidden){
+      $('cNext').hidden=true;
+      lastSavedReplyData=null;
+    }
+  }
+  ['cUser','cTag','cText'].forEach(function(id){$(id).addEventListener('input',hideThreadShare)});
 
   $('btnAddCPhoto').addEventListener('click',function(){$('cPhotoInput').click()});
   $('cPhotoInput').addEventListener('change',function(){
+    hideThreadShare();
     var files=Array.from($('cPhotoInput').files||[]);
     files.forEach(function(file){
       var r=new FileReader();
@@ -575,7 +593,7 @@
 
   function renderBranchTree(parentId, container){
     var children=allComments.filter(function(c){return (c.parentId||'ROOT')===parentId});
-    children.forEach(function(c){
+    children.forEach(function(c, idx){
       var node=document.createElement('div');
       node.className=(parentId==='ROOT'?'':'tree-node');
       node.style.marginTop='10px';
@@ -583,9 +601,11 @@
       var card=document.createElement('div');
       card.className='tree-card';
 
+      var tNoBadge = c.threadNo ? '<span class="thread-no-badge">'+esc(c.threadNo)+'</span>' : '';
       var meta=document.createElement('div');
       meta.className='tree-meta';
-      meta.innerHTML='<span class="tree-user">'+esc(c.userName)+'</span>'+
+      meta.innerHTML=tNoBadge+
+        '<span class="tree-user">'+esc(c.userName)+'</span>'+
         (c.tagPerson?'<span class="tree-tag">@'+esc(c.tagPerson)+'</span>':'')+
         '<span>• '+esc(c.dateTime)+'</span>';
 
@@ -596,7 +616,6 @@
       card.appendChild(meta);
       card.appendChild(txt);
 
-      // Render attached photos inside this comment card
       if(c.photos && c.photos.length){
         var pBar=document.createElement('div');
         pBar.className='c-photo-bar';
@@ -613,10 +632,10 @@
       var rBtn=document.createElement('button');
       rBtn.type='button';
       rBtn.className='reply-btn';
-      rBtn.textContent='Reply to '+c.userName;
+      rBtn.textContent='Reply to '+(c.threadNo?c.threadNo+' ':'')+c.userName;
       rBtn.addEventListener('click',function(){
         activeParentId=c.commentId;
-        $('replyBannerText').textContent='Replying to '+c.userName+': "'+c.text.slice(0,40)+'..."';
+        $('replyBannerText').textContent='Replying to '+(c.threadNo?c.threadNo+' ':'')+c.userName+': "'+c.text.slice(0,40)+'..."';
         $('replyBanner').hidden=false;
         $('cTag').value=c.userName;
         $('cText').focus();
@@ -649,13 +668,14 @@
     $('cTag').value='';
   });
 
+  // STEP 1: Save Reply & Photos to Google Drive first
   $('btnPostComment').addEventListener('click',async function(){
     var u=$('cUser').value.trim(), t=$('cText').value.trim(), tag=$('cTag').value.trim();
     if(!u){toast('Please enter your Name / Dept');$('cUser').focus();return}
     if(!t && !pendingCommentPhotos.length){toast('Please write a reply or attach a photo');$('cText').focus();return}
 
-    var btn=$('btnPostComment');
-    btn.disabled=true;btn.textContent='Uploading & Saving...';
+    var btn=$('btnPostComment'), lbl=$('cSaveLbl');
+    btn.disabled=true;lbl.textContent='Saving to Drive...';
     try{
       var base64List=pendingCommentPhotos.map(function(dUrl){return dUrl.split(',')[1]});
       var res=await fetch(API_URL,{
@@ -676,8 +696,9 @@
       if(!out.ok)throw new Error(out.error||'Failed to save reply');
 
       var localPhotos=pendingCommentPhotos.map(function(dUrl){return {base64:dUrl}});
-      allComments.push({
+      var savedObj={
         commentId:out.commentId,
+        threadNo:out.threadNo || ('#'+(allComments.length+1)),
         formNo:loadedReport.formNo,
         token:viewToken,
         parentId:activeParentId,
@@ -686,27 +707,57 @@
         tagPerson:tag,
         text:t || '(Photo attached)',
         photos:localPhotos
-      });
+      };
+      allComments.push(savedObj);
       refreshTreeUI();
+
+      // Store saved reply details for WhatsApp share button
+      lastSavedReplyData=savedObj;
+      $('savedThreadNo').textContent=loadedReport.formNo+' / '+savedObj.threadNo;
+      $('cNext').hidden=false;
+
       $('cText').value='';
       pendingCommentPhotos=[];
       renderPendingCPhotos();
       activeParentId='ROOT';
       $('replyBanner').hidden=true;
 
-      var waMsg='*UPDATE on '+loadedReport.formNo+'* ('+loadedReport.company+' - '+loadedReport.compound+')\n'+
-                '*By:* '+u+(tag?' (@'+tag+')':'')+'\n'+
-                '*Update:* '+(t||'Photo added')+
-                (localPhotos.length?'\n*Photos Attached:* '+localPhotos.length:'')+
-                '\n\n*Full Thread:* '+location.href;
-      $('waThreadShare').href='https://wa.me/?text='+encodeURIComponent(waMsg);
-
-      toast('Reply & photos saved to Google Drive!');
+      toast('Saved! Thread No: '+savedObj.threadNo);
+      $('cNext').scrollIntoView({block:'nearest'});
     }catch(e){
-      toast('Error: '+((e&&e.message)||'Could not post reply'));
+      toast('Error: '+((e&&e.message)||'Could not save reply'));
     }finally{
-      btn.disabled=false;btn.textContent='Post Reply & Update Drive';
+      btn.disabled=false;lbl.textContent='Save Reply to Drive';
     }
+  });
+
+  // STEP 2: Share saved reply (+ attached photos on mobile) on WhatsApp
+  $('btnShareThreadImg').addEventListener('click',async function(){
+    if(!lastSavedReplyData)return;
+    var r=lastSavedReplyData;
+    var waMsg='*UPDATE on '+loadedReport.formNo+' ('+r.threadNo+')*\n'+
+              '*Company:* '+loadedReport.company+' | *Compound:* '+loadedReport.compound+'\n'+
+              '*By:* '+r.userName+(r.tagPerson?' (@'+r.tagPerson+')':'')+'\n'+
+              '*Update:* '+r.text+'\n\n'+
+              '*Open Full Thread:* '+location.href;
+
+    if(r.photos && r.photos.length && navigator.canShare){
+      try{
+        var fileList=[];
+        for(var idx=0;idx<r.photos.length;idx++){
+          var resp=await fetch(r.photos[idx].base64);
+          var blb=await resp.blob();
+          fileList.push(new File([blb], loadedReport.formNo+'_'+r.threadNo.replace('#','T')+'_'+(idx+1)+'.jpg', {type:'image/jpeg'}));
+        }
+        if(navigator.canShare({files:fileList})){
+          await navigator.share({files:fileList, text:waMsg});
+          return;
+        }
+      }catch(e){
+        if(e&&e.name==='AbortError')return;
+      }
+    }
+    window.open('https://wa.me/?text='+encodeURIComponent(waMsg), '_blank', 'noopener,noreferrer');
   });
 
   if(viewToken){
@@ -731,7 +782,6 @@
         }
 
         $('threadPanel').hidden=false;
-        $('waThreadShare').href='https://wa.me/?text='+encodeURIComponent('*Discussion on '+loadedReport.formNo+'*\nOpen thread: '+location.href);
         refreshTreeUI();
       })
       .catch(function(e){$('vMsg').textContent='Could not open this report: '+((e&&e.message)||'check your internet and try again')});
