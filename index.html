@@ -9,11 +9,10 @@
   :root{color-scheme:light}
   img{max-width:100%}
   [hidden]{display:none!important}
-  .vbtn{display:inline-block;padding:10px 16px;border-radius:8px;background:var(--navy-btn);color:var(--navy-btn-ink);font-weight:700;text-decoration:none}
+  .vbtn{display:inline-block;padding:10px 16px;border-radius:8px;background:var(--navy-btn);color:var(--navy-btn-ink);font-weight:700;text-decoration:none;border:0;font:inherit;cursor:pointer}
   .vimg{width:100%;height:auto;border-radius:8px;display:block;margin-bottom:12px}
   .next .actbtn{display:inline-block;padding:10px 16px;border:0;border-radius:8px;background:var(--wa);color:var(--wa-ink);font:inherit;font-weight:700;cursor:pointer}
 
-  /* Layout: one narrow column built for a phone. Navy report header, form card, 2x2 photo grid, notes, actions. */
   :root{
     --bg:#edf0f4; --surface:#ffffff; --ink:#14202e; --muted:#566576; --line:#d1d9e2; --field:#f6f8fa;
     --head:#12304f; --head-ink:#ffffff; --head-sub:#b9c8d9; --gold:#c29b2a;
@@ -59,6 +58,7 @@
   input[type=text],input[type=datetime-local],textarea{
     width:100%;min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:8px;
     background:var(--field);color:var(--ink);font:inherit;font-size:16px}
+  input[readonly]{font-weight:700;color:var(--accent);border-style:dashed}
   input::placeholder,textarea::placeholder{color:var(--muted);opacity:.8}
   input:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible,.tile:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 
@@ -96,6 +96,16 @@
   .textlink{text-align:center;font-size:14px;color:var(--muted)}
   .textlink a{color:var(--accent);font-weight:600}
 
+  .form-badge{display:inline-block;background:var(--head);color:#fff;padding:4px 12px;border-radius:99px;font-weight:700;font-size:14px;letter-spacing:.04em;margin-bottom:10px}
+  .tree-node{border-left:2px solid var(--accent);padding-left:12px;margin-top:12px}
+  .tree-card{background:var(--field);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+  .tree-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--muted);margin-bottom:4px}
+  .tree-user{font-weight:700;color:var(--ink);font-size:14px}
+  .tree-tag{background:rgba(11,127,122,.14);color:var(--accent);padding:1px 7px;border-radius:99px;font-weight:600}
+  .tree-text{margin:4px 0 8px;font-size:15px;white-space:pre-wrap}
+  .reply-btn{background:transparent;border:1px solid var(--line);color:var(--accent);border-radius:6px;padding:3px 10px;font-size:12px;font-weight:700;cursor:pointer}
+  .replying-banner{display:flex;justify-content:space-between;align-items:center;background:rgba(11,127,122,.12);border:1px solid var(--accent);padding:6px 10px;border-radius:6px;font-size:13px;margin-bottom:10px}
+
   #lb{position:fixed;inset:0;z-index:50;background:var(--scrim);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
     padding:calc(56px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
   #lb img{max-width:100%;max-height:100%;min-height:0;object-fit:contain;flex:1 1 auto}
@@ -105,7 +115,6 @@
 </style>
 </head>
 <body>
-
 
 <header class="masthead">
   <div class="wrap">
@@ -117,9 +126,15 @@
 <main class="wrap" id="formMain">
   <section class="panel" aria-labelledby="h-details">
     <h2 id="h-details">Report details</h2>
-    <div class="field">
-      <label for="dt">Date &amp; time</label>
-      <input type="datetime-local" id="dt">
+    <div class="pair">
+      <div class="field">
+        <label for="formNo">Form No.</label>
+        <input type="text" id="formNo" value="Auto-generated on Save" readonly>
+      </div>
+      <div class="field">
+        <label for="dt">Date &amp; time</label>
+        <input type="datetime-local" id="dt">
+      </div>
     </div>
     <div class="pair">
       <div class="field"><label for="company">Company name</label><input type="text" id="company" autocomplete="organization" placeholder="Company name"></div>
@@ -151,11 +166,11 @@
       <span id="saveLbl">Save to Google Sheet</span>
     </button>
     <div class="next" id="next" hidden>
-      <p><b>Saved.</b> A new row was added to your Google Sheet and the report image was stored in Google Drive.</p>
+      <p><b>Saved! Form No: <span id="savedFormNo"></span></b> — Added to Google Sheet &amp; Google Drive.</p>
       <p style="display:flex;gap:10px;flex-wrap:wrap;margin:0">
         <button type="button" id="btnShareImg" class="actbtn" hidden>Share image on WhatsApp</button>
-        <a id="waLink" href="https://wa.me/" target="_blank" rel="noopener noreferrer">Send link on WhatsApp</a>
-        <a id="imgLink" href="#" target="_blank" rel="noopener noreferrer" style="background:var(--navy-btn);color:var(--navy-btn-ink)">View report image</a>
+        <a id="waLink" href="https://wa.me/" target="_blank" rel="noopener noreferrer">Send link &amp; thread on WhatsApp</a>
+        <a id="imgLink" href="#" target="_blank" rel="noopener noreferrer" style="background:var(--navy-btn);color:var(--navy-btn-ink)">View in Drive</a>
       </p>
     </div>
     <div class="textlink">Prefer text only? <a id="waText" href="https://wa.me/" target="_blank" rel="noopener noreferrer">Send details as a WhatsApp message</a></div>
@@ -165,13 +180,42 @@
 
 <main class="wrap" id="viewer" hidden>
   <section class="panel">
+    <div id="vFormBadge" class="form-badge" hidden></div>
     <h2>Report copy</h2>
     <p class="hint" id="vMsg">Loading report...</p>
     <img id="vImg" class="vimg" alt="Compound variation report" hidden>
     <p style="display:flex;gap:10px;flex-wrap:wrap;margin:0">
       <a id="vDl" class="vbtn" href="#" hidden>Download image</a>
-      <a id="vNew" class="vbtn" href="./">Fill a new report</a>
+      <a id="vNew" class="vbtn" href="./" style="background:var(--accent);color:var(--accent-ink)">Fill a new report</a>
     </p>
+  </section>
+
+  <section class="panel" id="threadPanel" hidden>
+    <h2>Discussion &amp; Action Tree</h2>
+    <div id="replyBanner" class="replying-banner" hidden>
+      <span id="replyBannerText">Replying to...</span>
+      <button type="button" id="cancelReply" style="background:none;border:0;color:var(--danger);font-weight:700;cursor:pointer">Cancel</button>
+    </div>
+    <div class="pair">
+      <div class="field">
+        <label for="cUser">Your Name / Dept</label>
+        <input type="text" id="cUser" placeholder="e.g. Ramesh (Lab)">
+      </div>
+      <div class="field">
+        <label for="cTag">Tag Person (@Optional)</label>
+        <input type="text" id="cTag" placeholder="e.g. Nirav, HOD">
+      </div>
+    </div>
+    <div class="field">
+      <label for="cText">Your View / Action / Root Cause</label>
+      <textarea id="cText" style="height:88px" placeholder="Write your observation, test result, or reply..."></textarea>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+      <button type="button" class="vbtn" id="btnPostComment" style="background:var(--navy-btn)">Post Reply &amp; Update Drive</button>
+      <a id="waThreadShare" class="vbtn" href="#" target="_blank" rel="noopener noreferrer" style="background:var(--wa)">Share Thread on WhatsApp</a>
+    </div>
+
+    <div id="treeContainer" style="margin-top:16px"></div>
   </section>
 </main>
 
@@ -184,7 +228,8 @@
 
 <script>
 (function(){
-  var API_URL='https://script.google.com/macros/s/AKfycbye-YKQn3DYJkDoywGQRWxFiJ94qLxX2fxTtotYiRCZIglzeo217mDQ9G-mSUeTV2k/exec';
+  var API_URL = 'https://script.google.com/macros/s/AKfycbz9KwYMsTa3L31v4O8nl7-nruHFlnct9yYwFB5YlVr0hQTV3XcuImi0DuiCfTCG-Y73/exec';
+
   function makeToken(){
     var a=new Uint8Array(10);crypto.getRandomValues(a);
     var c='abcdefghijkmnpqrstuvwxyz23456789',t='';
@@ -195,6 +240,7 @@
   var $=function(id){return document.getElementById(id)};
   var LABELS=['Photo 1','Photo 2','Photo 3','Photo 4'];
   var photos=[null,null,null,null];
+  var currentFormNo='';
 
   function pad(n){return n<10?'0'+n:''+n}
   function nowLocal(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())}
@@ -209,30 +255,33 @@
 
   $('dt').value=nowLocal();
 
-  /* ---------- message + links ---------- */
-  function buildMsg(){
+  function buildMsg(shareUrl){
     return '*COMPOUND VARIATION REPORT*\n'+
+      (currentFormNo?'*Form No.:* '+currentFormNo+'\n':'')+
       '*Date/Time:* '+fmtDT($('dt').value)+'\n'+
       '*Company:* '+val('company')+'\n'+
       '*Compound:* '+val('compound')+'\n'+
       '*Batch/Lot No.:* '+val('batch')+'\n'+
       '*Inspector:* '+val('inspector')+'\n'+
-      '*Description:* '+val('desc');
+      '*Description:* '+val('desc')+
+      (shareUrl?'\n\n*Open & Reply in Thread:* '+shareUrl:'');
   }
-  var imageUrl='';
+  var imageUrl='', savedThreadLink='';
   function refreshLinks(){
-    var base=buildMsg();
-    $('waText').href='https://wa.me/?text='+encodeURIComponent(base);
-    $('waLink').href='https://wa.me/?text='+encodeURIComponent(base+(imageUrl?'\n\n*Google Drive link:* '+imageUrl:''));
+    $('waText').href='https://wa.me/?text='+encodeURIComponent(buildMsg(''));
+    $('waLink').href='https://wa.me/?text='+encodeURIComponent(buildMsg(savedThreadLink||imageUrl));
   }
   function onEdit(){
-    if(imageUrl){imageUrl='';$('next').hidden=true}
+    if(imageUrl||currentFormNo){
+      imageUrl='';savedThreadLink='';currentFormNo='';
+      $('formNo').value='Auto-generated on Save';
+      $('next').hidden=true;
+    }
     refreshLinks();
   }
   ['dt','company','compound','batch','inspector','desc'].forEach(function(id){$(id).addEventListener('input',onEdit)});
   refreshLinks();
 
-  /* ---------- photo tiles ---------- */
   var tiles=[];
   var CAM='<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
   LABELS.forEach(function(lab,i){
@@ -281,14 +330,12 @@
     r.readAsDataURL(file);
   }
 
-  /* ---------- lightbox ---------- */
   function openLb(u,note){$('lbImg').src=u;$('lbNote').hidden=!note;$('lb').hidden=false}
   function closeLb(){$('lb').hidden=true;$('lbImg').removeAttribute('src')}
   $('lb').addEventListener('click',function(e){if(e.target!==$('lbImg'))closeLb()});
   $('lbClose').addEventListener('click',closeLb);
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('lb').hidden)closeLb()});
 
-  /* ---------- report image (always light, print-friendly) ---------- */
   var FD='"Barlow Condensed","Arial Narrow",Arial,sans-serif',FB='"Barlow",Arial,Helvetica,sans-serif';
   function wrap(ctx,text,maxW){
     var out=[];
@@ -319,10 +366,17 @@
       document.fonts.load('400 30px "Barlow"'),document.fonts.load('600 24px "Barlow"'),document.fonts.load('700 26px "Barlow"')
     ]).catch(function(){});
   }
-  async function buildCanvas(link){
+  async function buildCanvas(link, formNoText){
     await loadFonts();
     var W=1080,M=40,GAP=20,cw=(W-2*M-GAP)/2,ch=cw*0.75;
-    var meta=[['Date / Time',fmtDT($('dt').value)],['Company Name',val('company')],['Compound Name',val('compound')],['Batch / Lot No.',val('batch')],['Inspector',val('inspector')]];
+    var meta=[
+      ['Form No.', formNoText || 'Pending'],
+      ['Date / Time',fmtDT($('dt').value)],
+      ['Company Name',val('company')],
+      ['Compound Name',val('compound')],
+      ['Batch / Lot No.',val('batch')],
+      ['Inspector',val('inspector')]
+    ];
     var tmp=document.createElement('canvas').getContext('2d');
     tmp.font='400 30px '+FB;
     var lines=wrap(tmp,val('desc'),W-2*M-40),LH=42;
@@ -344,7 +398,7 @@
     meta.forEach(function(m,i){
       var yy=y+34+i*52;
       x.fillStyle='#566576';x.font='600 22px '+FB;x.fillText(m[0].toUpperCase(),M+24,yy);
-      x.fillStyle='#14202e';x.font='700 28px '+FB;
+      x.fillStyle=(i===0?'#0b7f7a':'#14202e');x.font='700 28px '+FB;
       var v=m[1],maxV=W-2*M-340;
       if(x.measureText(v).width>maxV){while(v.length>1&&x.measureText(v+'…').width>maxV)v=v.slice(0,-1);v+='…'}
       x.fillText(v,M+330,yy);
@@ -373,22 +427,16 @@
     lines.forEach(function(l,k){x.fillText(l,M+24,y+90+k*LH)});
     x.fillStyle='#6d7d8e';x.font='400 20px '+FB;x.textAlign='center';
     if(link){
-      x.fillStyle='#6d7d8e';x.font='400 20px '+FB;x.textAlign='center';
-      x.fillText('Open or download this report',W/2,H-100);
-      x.fillStyle='#0b7f7a';x.font='700 25px '+FB;
+      x.fillText('Open or reply in discussion thread:',W/2,H-100);
+      x.fillStyle='#0b7f7a';x.font='700 23px '+FB;
       x.fillText(link,W/2,H-68);
       x.fillStyle='#6d7d8e';x.font='400 20px '+FB;
     }
     x.fillText('Generated '+fmtDT(),W/2,H-30);
     return cv;
   }
-  function fname(){var d=new Date();return 'Compound_Variation_Report_'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'_'+pad(d.getHours())+pad(d.getMinutes())+'.jpg'}
-  async function makeBlob(){
-    var c=await buildCanvas();
-    return new Promise(function(res){c.toBlob(res,'image/jpeg',0.92)});
-  }
+  function fname(){return (currentFormNo||'Compound_Variation_Report')+'.jpg'}
 
-  /* ---------- save to Google Sheet + Drive ---------- */
   var lastBlob=null;
   function canShareFiles(){
     try{
@@ -398,12 +446,10 @@
   }
   $('btnSave').addEventListener('click',async function(){
     var b=$('btnSave'),lbl=$('saveLbl');
-    b.disabled=true;lbl.textContent='Saving...';
+    b.disabled=true;lbl.textContent='Generating Form No. & Saving...';
     function done(){lbl.textContent='Save to Google Sheet';b.disabled=false}
     try{
       var token=makeToken(),link=viewerLink(token);
-      var cv=await buildCanvas(link);
-      lastBlob=await new Promise(function(r){cv.toBlob(r,'image/jpeg',0.9)});
       var payload={
         dateTime:fmtDT($('dt').value),
         company:$('company').value.trim(),
@@ -413,16 +459,26 @@
         description:$('desc').value.trim(),
         token:token,
         link:link,
-        image:cv.toDataURL('image/jpeg',0.9).split(',')[1]
+        image:''
       };
       var res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
       var out=await res.json();
       if(!out.ok)throw new Error(out.error||'Save failed');
-      imageUrl=out.url||link;refreshLinks();
+
+      currentFormNo=out.formNo;
+      $('formNo').value=currentFormNo;
+      $('savedFormNo').textContent=currentFormNo;
+
+      var cv=await buildCanvas(link, currentFormNo);
+      lastBlob=await new Promise(function(r){cv.toBlob(r,'image/jpeg',0.9)});
+
+      imageUrl=out.url||link;
+      savedThreadLink=link;
+      refreshLinks();
       $('imgLink').href=imageUrl||'#';
       $('btnShareImg').hidden=!canShareFiles();
       $('next').hidden=false;
-      done();toast('Saved to Google Sheet.');
+      done();toast('Saved! Form No: '+currentFormNo);
       $('next').scrollIntoView({block:'nearest'});
     }catch(e){
       done();toast('Could not save: '+((e&&e.message)||'check your internet and try again'));
@@ -432,13 +488,12 @@
     if(!lastBlob)return;
     try{
       var file=new File([lastBlob],fname(),{type:'image/jpeg'});
-      await navigator.share({files:[file],text:buildMsg()+(imageUrl?'\n\n*Google Drive link:* '+imageUrl:'')});
+      await navigator.share({files:[file],text:buildMsg(savedThreadLink)});
     }catch(e){
       if(e&&e.name!=='AbortError')toast('Sharing is not available here. Use the link button.');
     }
   });
 
-  /* ---------- reset (two taps, no dialogs) ---------- */
   var armT;
   $('btnReset').addEventListener('click',function(){
     var b=$('btnReset');
@@ -451,21 +506,152 @@
     ['company','compound','batch','inspector','desc'].forEach(function(id){$(id).value=''});
     $('dt').value=nowLocal();
     for(var i=0;i<4;i++){photos[i]=null;render(i)}
-    imageUrl='';lastBlob=null;$('next').hidden=true;refreshLinks();window.scrollTo(0,0);toast('New report ready.');
+    imageUrl='';savedThreadLink='';currentFormNo='';
+    $('formNo').value='Auto-generated on Save';
+    lastBlob=null;$('next').hidden=true;refreshLinks();window.scrollTo(0,0);toast('New report ready.');
   });
 
-  /* ---------- viewer mode: ?r=TOKEN shows the saved report ---------- */
-  var viewToken=null;
+  var viewToken=null, loadedReport=null, allComments=[], activeParentId='ROOT';
   try{viewToken=new URLSearchParams(location.search).get('r')}catch(e){viewToken=null}
+
+  function renderBranchTree(parentId, container){
+    var children=allComments.filter(function(c){return (c.parentId||'ROOT')===parentId});
+    children.forEach(function(c){
+      var node=document.createElement('div');
+      node.className=(parentId==='ROOT'?'':'tree-node');
+      node.style.marginTop='10px';
+
+      var card=document.createElement('div');
+      card.className='tree-card';
+
+      var meta=document.createElement('div');
+      meta.className='tree-meta';
+      meta.innerHTML='<span class="tree-user">'+esc(c.userName)+'</span>'+
+        (c.tagPerson?'<span class="tree-tag">@'+esc(c.tagPerson)+'</span>':'')+
+        '<span>• '+esc(c.dateTime)+'</span>';
+
+      var txt=document.createElement('div');
+      txt.className='tree-text';
+      txt.textContent=c.text;
+
+      var rBtn=document.createElement('button');
+      rBtn.type='button';
+      rBtn.className='reply-btn';
+      rBtn.textContent='Reply to '+c.userName;
+      rBtn.addEventListener('click',function(){
+        activeParentId=c.commentId;
+        $('replyBannerText').textContent='Replying to '+c.userName+': "'+c.text.slice(0,40)+'..."';
+        $('replyBanner').hidden=false;
+        $('cTag').value=c.userName;
+        $('cText').focus();
+        $('threadPanel').scrollIntoView({behavior:'smooth',block:'start'});
+      });
+
+      card.appendChild(meta);
+      card.appendChild(txt);
+      card.appendChild(rBtn);
+      node.appendChild(card);
+
+      renderBranchTree(c.commentId, node);
+      container.appendChild(node);
+    });
+  }
+
+  function esc(s){return String(s||'').replace(/[&<>"']/g,function(m){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])})}
+
+  function refreshTreeUI(){
+    var tc=$('treeContainer');
+    tc.innerHTML='';
+    if(!allComments.length){
+      tc.innerHTML='<p class="hint">No replies yet. Start the discussion above!</p>';
+      return;
+    }
+    renderBranchTree('ROOT', tc);
+  }
+
+  $('cancelReply').addEventListener('click',function(){
+    activeParentId='ROOT';
+    $('replyBanner').hidden=true;
+    $('cTag').value='';
+  });
+
+  $('btnPostComment').addEventListener('click',async function(){
+    var u=$('cUser').value.trim(), t=$('cText').value.trim(), tag=$('cTag').value.trim();
+    if(!u){toast('Please enter your Name / Dept');$('cUser').focus();return}
+    if(!t){toast('Please write your reply or view');$('cText').focus();return}
+
+    var btn=$('btnPostComment');
+    btn.disabled=true;btn.textContent='Saving Reply...';
+    try{
+      var res=await fetch(API_URL,{
+        method:'POST',
+        headers:{'Content-Type':'text/plain;charset=utf-8'},
+        body:JSON.stringify({
+          action:'add_comment',
+          formNo:loadedReport.formNo,
+          token:viewToken,
+          parentId:activeParentId,
+          userName:u,
+          tagPerson:tag,
+          commentText:t
+        })
+      });
+      var out=await res.json();
+      if(!out.ok)throw new Error(out.error||'Failed to save reply');
+
+      allComments.push({
+        commentId:out.commentId,
+        formNo:loadedReport.formNo,
+        token:viewToken,
+        parentId:activeParentId,
+        dateTime:out.dateTime,
+        userName:u,
+        tagPerson:tag,
+        text:t
+      });
+      refreshTreeUI();
+      $('cText').value='';
+      activeParentId='ROOT';
+      $('replyBanner').hidden=true;
+
+      var waMsg='*UPDATE on '+loadedReport.formNo+'* ('+loadedReport.company+' - '+loadedReport.compound+')\n'+
+                '*By:* '+u+(tag?' (@'+tag+')':'')+'\n'+
+                '*Update:* '+t+'\n\n'+
+                '*Full Thread:* '+location.href;
+      $('waThreadShare').href='https://wa.me/?text='+encodeURIComponent(waMsg);
+
+      toast('Reply saved & Google Drive updated!');
+    }catch(e){
+      toast('Error: '+((e&&e.message)||'Could not post reply'));
+    }finally{
+      btn.disabled=false;btn.textContent='Post Reply & Update Drive';
+    }
+  });
+
   if(viewToken){
     $('formMain').hidden=true;$('viewer').hidden=false;
     fetch(API_URL+'?r='+encodeURIComponent(viewToken))
       .then(function(r){return r.json()})
       .then(function(o){
         if(!o.ok)throw new Error(o.error||'Report not found');
-        var url='data:image/jpeg;base64,'+o.image;
-        $('vImg').src=url;$('vImg').hidden=false;$('vMsg').hidden=true;
-        var a=$('vDl');a.href=url;a.download='Compound_Variation_Report_'+viewToken+'.jpg';a.hidden=false;
+        loadedReport=o.report;
+        allComments=o.comments||[];
+
+        $('vFormBadge').textContent='FORM NO: '+loadedReport.formNo;
+        $('vFormBadge').hidden=false;
+
+        if(o.image){
+          var url='data:image/jpeg;base64,'+o.image;
+          $('vImg').src=url;$('vImg').hidden=false;
+          var a=$('vDl');a.href=url;a.download=loadedReport.formNo+'.jpg';a.hidden=false;
+          $('vMsg').hidden=true;
+        }else{
+          $('vMsg').textContent=loadedReport.company+' — '+loadedReport.compound+' (Batch: '+loadedReport.batch+'): '+loadedReport.description;
+        }
+
+        $('threadPanel').hidden=false;
+        $('waThreadShare').href='https://wa.me/?text='+encodeURIComponent('*Discussion on '+loadedReport.formNo+'*\nOpen thread: '+location.href);
+        refreshTreeUI();
       })
       .catch(function(e){$('vMsg').textContent='Could not open this report: '+((e&&e.message)||'check your internet and try again')});
   }
