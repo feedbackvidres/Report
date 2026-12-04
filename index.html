@@ -11,7 +11,7 @@
   [hidden]{display:none!important}
   .vbtn{display:inline-block;padding:10px 16px;border-radius:8px;background:var(--navy-btn);color:var(--navy-btn-ink);font-weight:700;text-decoration:none;border:0;font:inherit;cursor:pointer}
   .vimg{width:100%;height:auto;border-radius:8px;display:block;margin-bottom:12px}
-  .next .actbtn{display:inline-block;padding:10px 16px;border:0;border-radius:8px;background:var(--wa);color:var(--wa-ink);font:inherit;font-weight:700;cursor:pointer}
+  .next .actbtn{width:100%;padding:14px 16px;border:0;border-radius:10px;background:var(--wa);color:var(--wa-ink);font:inherit;font-size:17px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
 
   :root{
     --bg:#edf0f4; --surface:#ffffff; --ink:#14202e; --muted:#566576; --line:#d1d9e2; --field:#f6f8fa;
@@ -85,16 +85,12 @@
   .btn{width:100%;padding:14px 16px;border:0;border-radius:10px;font:inherit;font-size:17px;font-weight:700;letter-spacing:.02em;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px}
   .btn svg{width:20px;height:20px;flex:none}
   .btn.save{background:var(--navy-btn);color:var(--navy-btn-ink)}
-  .btn.share{background:var(--wa);color:var(--wa-ink)}
   .btn.reset{background:transparent;color:var(--muted);border:1px solid var(--line);font-size:15px;font-weight:600;padding:11px}
   .btn.reset.armed{color:var(--danger);border-color:var(--danger)}
   .btn[disabled]{opacity:.6;cursor:progress}
 
-  .next{border:1px solid var(--accent);border-radius:10px;padding:14px;background:var(--surface)}
-  .next p{margin:0 0 10px;font-size:15px}
-  .next a{display:inline-block;padding:10px 16px;border-radius:8px;background:var(--wa);color:var(--wa-ink);font-weight:700;text-decoration:none}
-  .textlink{text-align:center;font-size:14px;color:var(--muted)}
-  .textlink a{color:var(--accent);font-weight:600}
+  .next{border:2px solid var(--wa);border-radius:10px;padding:14px;background:var(--surface)}
+  .next p{margin:0 0 12px;font-size:15px}
 
   .form-badge{display:inline-block;background:var(--head);color:#fff;padding:4px 12px;border-radius:99px;font-weight:700;font-size:14px;letter-spacing:.04em;margin-bottom:10px}
   .tree-node{border-left:2px solid var(--accent);padding-left:12px;margin-top:12px}
@@ -165,15 +161,12 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>
       <span id="saveLbl">Save to Google Sheet</span>
     </button>
+
     <div class="next" id="next" hidden>
       <p><b>Saved! Form No: <span id="savedFormNo"></span></b> — Added to Google Sheet &amp; Google Drive.</p>
-      <p style="display:flex;gap:10px;flex-wrap:wrap;margin:0">
-        <button type="button" id="btnShareImg" class="actbtn" hidden>Share image on WhatsApp</button>
-        <a id="waLink" href="https://wa.me/" target="_blank" rel="noopener noreferrer">Send link &amp; thread on WhatsApp</a>
-        <a id="imgLink" href="#" target="_blank" rel="noopener noreferrer" style="background:var(--navy-btn);color:var(--navy-btn-ink)">View in Drive</a>
-      </p>
+      <button type="button" id="btnShareImg" class="actbtn">Share image on WhatsApp</button>
     </div>
-    <div class="textlink">Prefer text only? <a id="waText" href="https://wa.me/" target="_blank" rel="noopener noreferrer">Send details as a WhatsApp message</a></div>
+
     <button class="btn reset" id="btnReset" type="button">Start a new report</button>
   </div>
 </main>
@@ -266,21 +259,15 @@
       '*Description:* '+val('desc')+
       (shareUrl?'\n\n*Open & Reply in Thread:* '+shareUrl:'');
   }
-  var imageUrl='', savedThreadLink='';
-  function refreshLinks(){
-    $('waText').href='https://wa.me/?text='+encodeURIComponent(buildMsg(''));
-    $('waLink').href='https://wa.me/?text='+encodeURIComponent(buildMsg(savedThreadLink||imageUrl));
-  }
+  var savedThreadLink='';
   function onEdit(){
-    if(imageUrl||currentFormNo){
-      imageUrl='';savedThreadLink='';currentFormNo='';
+    if(currentFormNo){
+      savedThreadLink='';currentFormNo='';
       $('formNo').value='Auto-generated on Save';
       $('next').hidden=true;
     }
-    refreshLinks();
   }
   ['dt','company','compound','batch','inspector','desc'].forEach(function(id){$(id).addEventListener('input',onEdit)});
-  refreshLinks();
 
   var tiles=[];
   var CAM='<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -450,6 +437,9 @@
     function done(){lbl.textContent='Save to Google Sheet';b.disabled=false}
     try{
       var token=makeToken(),link=viewerLink(token);
+      var cvInit=await buildCanvas(link, 'Assigned in Sheet');
+      var imgBase64=cvInit.toDataURL('image/jpeg',0.88).split(',')[1];
+
       var payload={
         dateTime:fmtDT($('dt').value),
         company:$('company').value.trim(),
@@ -459,7 +449,7 @@
         description:$('desc').value.trim(),
         token:token,
         link:link,
-        image:''
+        image:imgBase64
       };
       var res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
       var out=await res.json();
@@ -469,14 +459,17 @@
       $('formNo').value=currentFormNo;
       $('savedFormNo').textContent=currentFormNo;
 
-      var cv=await buildCanvas(link, currentFormNo);
-      lastBlob=await new Promise(function(r){cv.toBlob(r,'image/jpeg',0.9)});
+      var cvFinal=await buildCanvas(link, currentFormNo);
+      lastBlob=await new Promise(function(r){cvFinal.toBlob(r,'image/jpeg',0.9)});
+      var finalBase64=cvFinal.toDataURL('image/jpeg',0.88).split(',')[1];
 
-      imageUrl=out.url||link;
+      fetch(API_URL,{
+        method:'POST',
+        headers:{'Content-Type':'text/plain;charset=utf-8'},
+        body:JSON.stringify({action:'update_image',formNo:currentFormNo,token:token,image:finalBase64})
+      }).catch(function(){});
+
       savedThreadLink=link;
-      refreshLinks();
-      $('imgLink').href=imageUrl||'#';
-      $('btnShareImg').hidden=!canShareFiles();
       $('next').hidden=false;
       done();toast('Saved! Form No: '+currentFormNo);
       $('next').scrollIntoView({block:'nearest'});
@@ -486,12 +479,21 @@
   });
   $('btnShareImg').addEventListener('click',async function(){
     if(!lastBlob)return;
-    try{
-      var file=new File([lastBlob],fname(),{type:'image/jpeg'});
-      await navigator.share({files:[file],text:buildMsg(savedThreadLink)});
-    }catch(e){
-      if(e&&e.name!=='AbortError')toast('Sharing is not available here. Use the link button.');
+    if(canShareFiles()){
+      try{
+        var file=new File([lastBlob],fname(),{type:'image/jpeg'});
+        await navigator.share({files:[file],text:buildMsg(savedThreadLink)});
+        return;
+      }catch(e){
+        if(e&&e.name==='AbortError')return;
+      }
     }
+    // Desktop fallback: download image directly if browser does not support file sharing
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(lastBlob);
+    a.download=fname();
+    a.click();
+    toast('Image downloaded! Attach it in WhatsApp.');
   });
 
   var armT;
@@ -506,9 +508,9 @@
     ['company','compound','batch','inspector','desc'].forEach(function(id){$(id).value=''});
     $('dt').value=nowLocal();
     for(var i=0;i<4;i++){photos[i]=null;render(i)}
-    imageUrl='';savedThreadLink='';currentFormNo='';
+    savedThreadLink='';currentFormNo='';
     $('formNo').value='Auto-generated on Save';
-    lastBlob=null;$('next').hidden=true;refreshLinks();window.scrollTo(0,0);toast('New report ready.');
+    lastBlob=null;$('next').hidden=true;window.scrollTo(0,0);toast('New report ready.');
   });
 
   var viewToken=null, loadedReport=null, allComments=[], activeParentId='ROOT';
